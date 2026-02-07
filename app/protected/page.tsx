@@ -1,43 +1,98 @@
-import { redirect } from "next/navigation";
+'use client';
 
-import { createClient } from "@/lib/supabase/server";
-import { InfoIcon } from "lucide-react";
-import { FetchDataSteps } from "@/components/tutorial/fetch-data-steps";
-import { Suspense } from "react";
+import { useEffect, useState } from 'react';
+import { createClient } from '@/lib/supabase/client';
+import { Box, Card, CardContent, Typography } from '@mui/material';
 
-async function UserDetails() {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
-
-  if (error || !data?.claims) {
-    redirect("/auth/login");
-  }
-
-  return JSON.stringify(data.claims, null, 2);
+interface Task {
+  id: string;
+  status: 'todo' | 'in_progress' | 'completed';
+  priority: 'low' | 'medium' | 'high' | 'urgent';
 }
 
-export default function ProtectedPage() {
+export default function DashboardPage() {
+  const [stats, setStats] = useState({
+    total: 0,
+    todo: 0,
+    inProgress: 0,
+    completed: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const supabase = createClient();
+
+  useEffect(() => {
+    const fetchTasks = async () => {
+      const { data, error } = await supabase
+        .from('tasks')
+        .select('status');
+
+      if (error) {
+        console.error('Error fetching tasks:', error);
+      } else {
+        const tasks = data || [];
+        const total = tasks.length;
+        const todo = tasks.filter(t => t.status === 'todo').length;
+        const inProgress = tasks.filter(t => t.status === 'in_progress').length;
+        const completed = tasks.filter(t => t.status === 'completed').length;
+        setStats({ total, todo, inProgress, completed });
+      }
+      setLoading(false);
+    };
+
+    fetchTasks();
+  }, [supabase]);
+
+  if (loading) {
+    return <Typography>Loading...</Typography>;
+  }
+
   return (
-    <div className="flex-1 w-full flex flex-col gap-12">
-      <div className="w-full">
-        <div className="bg-accent text-sm p-3 px-5 rounded-md text-foreground flex gap-3 items-center">
-          <InfoIcon size="16" strokeWidth={2} />
-          This is a protected page that you can only see as an authenticated
-          user
-        </div>
-      </div>
-      <div className="flex flex-col gap-2 items-start">
-        <h2 className="font-bold text-2xl mb-4">Your user details</h2>
-        <pre className="text-xs font-mono p-3 rounded border max-h-32 overflow-auto">
-          <Suspense>
-            <UserDetails />
-          </Suspense>
-        </pre>
-      </div>
-      <div>
-        <h2 className="font-bold text-2xl mb-4">Next steps</h2>
-        <FetchDataSteps />
-      </div>
-    </div>
+    <Box>
+      <Typography variant="h4" component="h1" gutterBottom>
+        Dashboard
+      </Typography>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 3 }}>
+        <Card>
+          <CardContent>
+            <Typography color="textSecondary" gutterBottom>
+              Total Tasks
+            </Typography>
+            <Typography variant="h5">
+              {stats.total}
+            </Typography>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <Typography color="textSecondary" gutterBottom>
+              To Do
+            </Typography>
+            <Typography variant="h5">
+              {stats.todo}
+            </Typography>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <Typography color="textSecondary" gutterBottom>
+              In Progress
+            </Typography>
+            <Typography variant="h5">
+              {stats.inProgress}
+            </Typography>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <Typography color="textSecondary" gutterBottom>
+              Completed
+            </Typography>
+            <Typography variant="h5">
+              {stats.completed}
+            </Typography>
+          </CardContent>
+        </Card>
+      </Box>
+    </Box>
   );
 }
