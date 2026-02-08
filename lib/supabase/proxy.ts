@@ -46,6 +46,18 @@ export async function updateSession(request: NextRequest) {
   // with the Supabase client, your users may be randomly logged out.
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
+  // If user is authenticated, set the current user ID in PostgreSQL session
+  if (user?.sub) {
+    try {
+      
+      // Set the current user ID in PostgreSQL session
+      await supabase.rpc('set_current_user', {
+        user_id: user.sub
+      })
+    } catch (error) {
+      console.error('Failed to set current user:', error)
+    }
+  }
 
   if (
     request.nextUrl.pathname !== "/" &&

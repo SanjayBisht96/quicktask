@@ -19,7 +19,8 @@ import {
   Select,
   MenuItem
 } from '@mui/material';
-import { Add } from '@mui/icons-material';
+import { Add, Share } from '@mui/icons-material';
+import { profile } from 'console';
 
 interface TaskGroup {
   id: string;
@@ -47,6 +48,7 @@ export default function TaskGroupsPage() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [taskDialogOpen, setTaskDialogOpen] = useState(false);
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [tasks, setTasks] = useState<Record<string, Task[]>>({});
   const [formData, setFormData] = useState({ 
@@ -64,22 +66,30 @@ export default function TaskGroupsPage() {
     priority: 'medium' as 'low' | 'medium' | 'high' | 'urgent',
     due_date: '',
   });
+  const [shareFormData, setShareFormData] = useState({
+    email: '',
+    role: 'view' as 'view' | 'edit',
+  });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const supabase = createClient();
 
   const fetchTaskGroups = async () => {
-    const { data, error } = await supabase
-      .from('task_groups')
-      .select('id, title, description, status, priority, due_date, sort_order, created_at')
-      .order('created_at', { ascending: false });
+    try {
+      const response = await fetch('/api/task-groups');
+      const result = await response.json();
 
-    if (error) {
+      if (!response.ok) {
+        console.error('Error fetching task groups:', result.error);
+        return;
+      }
+
+      setTaskGroups(result.data || []);
+    } catch (error) {
       console.error('Error fetching task groups:', error);
-    } else {
-      setTaskGroups(data || []);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const handleCreateTaskGroup = async () => {
@@ -92,40 +102,38 @@ export default function TaskGroupsPage() {
     setError(null);
 
     try {
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError || !user) {
-        setError('User not authenticated');
-        return;
-      }
-
-      const { data, error } = await supabase
-        .from('task_groups')
-        .insert({
-          owner_id: user.id,
+      const response = await fetch('/api/task-groups', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
           title: formData.title.trim(),
           description: formData.description.trim() || null,
           status: formData.status,
           priority: formData.priority,
           due_date: formData.due_date || null,
           sort_order: formData.sort_order,
-        })
-        .select()
-        .single();
+        }),
+      });
 
-      if (error) {
-        setError(error.message);
-      } else {
-        setTaskGroups(prev => [data, ...prev]);
-        setDialogOpen(false);
-        setFormData({ 
-          title: '', 
-          description: '', 
-          status: 'todo',
-          priority: 'medium',
-          due_date: '',
-          sort_order: 0
-        });
+      const result = await response.json();
+
+      if (!response.ok) {
+        setError(result.error || 'Failed to create task group');
+        return;
       }
+
+      setTaskGroups(prev => [result.data, ...prev]);
+      setDialogOpen(false);
+      setFormData({
+        title: '',
+        description: '',
+        status: 'todo',
+        priority: 'medium',
+        due_date: '',
+        sort_order: 0
+      });
     } catch (err) {
       setError('Failed to create task group');
     } finally {
@@ -145,6 +153,11 @@ export default function TaskGroupsPage() {
     setTaskDialogOpen(true);
   };
 
+  const handleShareGroup = (groupId: string) => {
+    setSelectedGroupId(groupId);
+    setShareDialogOpen(true);
+  };
+
   const handleCreateTask = async () => {
     if (!taskFormData.title.trim() || !selectedGroupId) {
       setError('Title is required and group must be selected');
@@ -155,45 +168,94 @@ export default function TaskGroupsPage() {
     setError(null);
 
     try {
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError || !user) {
-        setError('User not authenticated');
-        return;
-      }
-
-      const { data, error } = await supabase
-        .from('tasks')
-        .insert({
+      const response = await fetch('/api/tasks', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
           group_id: selectedGroupId,
           title: taskFormData.title.trim(),
           description: taskFormData.description.trim() || null,
           status: taskFormData.status,
           priority: taskFormData.priority,
           due_date: taskFormData.due_date || null,
-        })
-        .select()
-        .single();
+        }),
+      });
 
-      if (error) {
-        setError(error.message);
-      } else {
-        // Add the new task to the tasks state for the group
-        setTasks(prev => ({
-          ...prev,
-          [selectedGroupId]: [data, ...(prev[selectedGroupId] || [])]
-        }));
-        setTaskDialogOpen(false);
-        setTaskFormData({
-          title: '',
-          description: '',
-          status: 'todo',
-          priority: 'medium',
-          due_date: '',
-        });
-        setSelectedGroupId(null);
+      const result = await response.json();
+
+      if (!response.ok) {
+        setError(result.error || 'Failed to create task');
+        return;
       }
+
+      // Add the new task to the tasks state for the group
+      setTasks(prev => ({
+        ...prev,
+        [selectedGroupId]: [result.data, ...(prev[selectedGroupId] || [])]
+      }));
+      setTaskDialogOpen(false);
+      setTaskFormData({
+        title: '',
+        description: '',
+        status: 'todo',
+        priority: 'medium',
+        due_date: '',
+      });
+      setSelectedGroupId(null);
     } catch (err) {
       setError('Failed to create task');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleShareSubmit = async () => {
+    if (!shareFormData.email.trim() || !selectedGroupId) {
+      setError('Email is required and group must be selected');
+      return;
+    }
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(shareFormData.email)) {
+      setError('Please enter a valid email address');
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/share-group', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          groupId: selectedGroupId,
+          email: shareFormData.email.trim(),
+          role: shareFormData.role,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || 'Failed to send invitation');
+        return;
+      }
+
+      setShareDialogOpen(false);
+      setShareFormData({
+        email: '',
+        role: 'view',
+      });
+      setSelectedGroupId(null);
+
+    } catch (err) {
+      setError('Failed to send invitation');
     } finally {
       setSubmitting(false);
     }
@@ -215,17 +277,21 @@ export default function TaskGroupsPage() {
   const loadTasksForGroup = async (groupId: string) => {
     if (tasks[groupId]) return; // Already loaded
 
-    const { data, error } = await supabase
-      .from('tasks')
-      .select('id, title, description, status, priority, due_date, created_at')
-      .eq('group_id', groupId)
-      .order('created_at', { ascending: false });
+    try {
+      const response = await fetch(`/api/tasks?groupId=${groupId}`);
+      const result = await response.json();
 
-    if (!error && data) {
+      if (!response.ok) {
+        console.error('Error fetching tasks:', result.error);
+        return;
+      }
+
       setTasks(prev => ({
         ...prev,
-        [groupId]: data
+        [groupId]: result.data || []
       }));
+    } catch (error) {
+      console.error('Error fetching tasks:', error);
     }
   };
 
@@ -266,13 +332,23 @@ export default function TaskGroupsPage() {
       id: 'actions',
       header: 'Actions',
       Cell: ({ row }) => (
-        <Button
-          variant="outlined"
-          size="small"
-          onClick={() => handleAddTask(row.original.id)}
-        >
-          Add Task
-        </Button>
+        <Box display="flex" gap={1}>
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={() => handleAddTask(row.original.id)}
+          >
+            Add Task
+          </Button>
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<Share />}
+            onClick={() => handleShareGroup(row.original.id)}
+          >
+            Share
+          </Button>
+        </Box>
       ),
     },
   ];
@@ -521,6 +597,53 @@ export default function TaskGroupsPage() {
             disabled={submitting || !taskFormData.title.trim()}
           >
             {submitting ? 'Creating...' : 'Create'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={shareDialogOpen} onClose={() => setShareDialogOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>Share Task Group</DialogTitle>
+        <DialogContent>
+          {error && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {error}
+            </Alert>
+          )}
+          <TextField
+            autoFocus
+            margin="dense"
+            label="Email Address"
+            type="email"
+            fullWidth
+            variant="outlined"
+            value={shareFormData.email}
+            onChange={(e) => setShareFormData(prev => ({ ...prev, email: e.target.value }))}
+            required
+            sx={{ mb: 2 }}
+            helperText="Enter the email address of the person you want to invite"
+          />
+          <FormControl fullWidth sx={{ mb: 2 }}>
+            <InputLabel>Role</InputLabel>
+            <Select
+              value={shareFormData.role}
+              label="Role"
+              onChange={(e) => setShareFormData(prev => ({ ...prev, role: e.target.value as any }))}
+            >
+              <MenuItem value="view">View Only</MenuItem>
+              <MenuItem value="edit">Can Edit</MenuItem>
+            </Select>
+          </FormControl>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setShareDialogOpen(false)} disabled={submitting}>
+            Cancel
+          </Button>
+          <Button
+            onClick={handleShareSubmit}
+            variant="contained"
+            disabled={submitting || !shareFormData.email.trim()}
+          >
+            {submitting ? 'Sharing...' : 'Share'}
           </Button>
         </DialogActions>
       </Dialog>

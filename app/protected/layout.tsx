@@ -8,7 +8,7 @@ import { hasEnvVars } from "@/lib/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Box, Drawer, List, ListItem, ListItemButton, ListItemText, Divider } from "@mui/material";
-import { Dashboard, Group } from "@mui/icons-material";
+import { Dashboard, Group, People } from "@mui/icons-material";
 
 export default function ProtectedLayout({
   children,
@@ -43,6 +43,14 @@ export default function ProtectedLayout({
                 <ListItemButton>
                   <Group sx={{ mr: 1 }} />
                   <ListItemText primary="Task Groups" />
+                </ListItemButton>
+              </Link>
+            </ListItem>
+            <ListItem disablePadding>
+              <Link href="/protected/shared-groups" style={{ textDecoration: 'none', color: 'inherit' }}>
+                <ListItemButton>
+                  <People sx={{ mr: 1 }} />
+                  <ListItemText primary="Shared Groups" />
                 </ListItemButton>
               </Link>
             </ListItem>
