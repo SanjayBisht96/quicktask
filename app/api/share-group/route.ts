@@ -150,3 +150,71 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const { groupId, email } = await request.json();
+
+    if (!groupId || !email) {
+      return NextResponse.json(
+        { error: 'Missing required fields' },
+        { status: 400 }
+      );
+    }
+
+    const supabase = await createClient();
+
+    // Get current user
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      console.error('Auth error:', userError);
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      );
+    }
+
+    // Check if user owns the group
+    const { data: group, error: groupError } = await supabase
+      .from('task_groups')
+      .select('id, owner_id')
+      .eq('id', groupId)
+      .eq('owner_id', user.id)
+      .single();
+
+    if (groupError || !group) {
+      console.error('Group ownership error:', groupError);
+      return NextResponse.json(
+        { error: 'You do not own this group or group not found' },
+        { status: 403 }
+      );
+    }
+
+    // Remove the member from the group
+    const { error: deleteError } = await supabase
+      .from('group_members')
+      .delete()
+      .eq('group_id', groupId)
+      .eq('email', email);
+
+    if (deleteError) {
+      console.error('Delete member error:', deleteError);
+      return NextResponse.json(
+        { error: 'Failed to remove member' },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: 'Member removed successfully'
+    });
+
+  } catch (error) {
+    console.error('Remove member error:', error);
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    );
+  }
+}

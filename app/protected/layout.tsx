@@ -42,7 +42,7 @@ export default function ProtectedLayout({
               <Link href="/protected/task-groups" style={{ textDecoration: 'none', color: 'inherit' }}>
                 <ListItemButton>
                   <Group sx={{ mr: 1 }} />
-                  <ListItemText primary="Task Groups" />
+                  <ListItemText primary="My Groups" />
                 </ListItemButton>
               </Link>
             </ListItem>

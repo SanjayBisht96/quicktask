@@ -109,6 +109,27 @@ for each row
 execute function public.handle_new_user();
 
 
+-- Function to automatically add owner as a member when task group is created
+CREATE OR REPLACE FUNCTION public.handle_new_task_group()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  -- Add the owner as a member with edit permissions
+  INSERT INTO public.group_members (group_id, user_id, email, role, status, invited_at, accepted_at)
+  VALUES (NEW.id, NEW.owner_id, (SELECT email FROM profiles WHERE id = NEW.owner_id), 'edit', 'accepted', NOW(), NOW());
+  RETURN NEW;
+END;
+$$;
+
+create trigger on_task_group_created
+after insert on task_groups
+for each row
+execute function public.handle_new_task_group();
+
+
 -- Create custom types (enums)
 CREATE TYPE task_status AS ENUM ('todo', 'in_progress', 'completed');
 CREATE TYPE task_priority AS ENUM ('low', 'medium', 'high', 'urgent');

@@ -19,7 +19,7 @@ import {
   Select,
   MenuItem
 } from '@mui/material';
-import { Add, Share } from '@mui/icons-material';
+import { Add, Share, Edit, Delete } from '@mui/icons-material';
 import { profile } from 'console';
 
 interface TaskGroup {
@@ -31,6 +31,10 @@ interface TaskGroup {
   due_date: string;
   sort_order: number;
   created_at: string;
+  owner_id: string;
+  profiles?: {
+    email: string;
+  };
 }
 
 interface Task {
@@ -50,7 +54,9 @@ export default function TaskGroupsPage() {
   const [taskDialogOpen, setTaskDialogOpen] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
   const [tasks, setTasks] = useState<Record<string, Task[]>>({});
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [formData, setFormData] = useState({ 
     title: '', 
     description: '', 
@@ -76,7 +82,7 @@ export default function TaskGroupsPage() {
 
   const fetchTaskGroups = async () => {
     try {
-      const response = await fetch('/api/task-groups');
+      const response = await fetch('/api/task-groups'); // Show all groups (owned + shared)
       const result = await response.json();
 
       if (!response.ok) {
@@ -85,6 +91,10 @@ export default function TaskGroupsPage() {
       }
 
       setTaskGroups(result.data || []);
+      
+      // Get current user ID for ownership checks
+      const { data: { user } } = await supabase.auth.getUser();
+      setCurrentUserId(user?.id || null);
     } catch (error) {
       console.error('Error fetching task groups:', error);
     } finally {
@@ -141,7 +151,71 @@ export default function TaskGroupsPage() {
     }
   };
 
-  const handleAddTask = (groupId: string) => {
+  const handleUpdateTaskGroup = async () => {
+    if (!formData.title.trim() || !editingGroupId) {
+      setError('Title is required');
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const response = await fetch(`/api/task-groups/${editingGroupId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          title: formData.title.trim(),
+          description: formData.description.trim() || null,
+          status: formData.status,
+          priority: formData.priority,
+          due_date: formData.due_date || null,
+          sort_order: formData.sort_order,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setError(result.error || 'Failed to update task group');
+        return;
+      }
+
+      setTaskGroups(prev => prev.map(g => g.id === editingGroupId ? result.data : g));
+      setDialogOpen(false);
+      setEditingGroupId(null);
+      setFormData({
+        title: '',
+        description: '',
+        status: 'todo',
+        priority: 'medium',
+        due_date: '',
+        sort_order: 0
+      });
+    } catch (err) {
+      setError('Failed to update task group');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleAddTask = async (groupId: string) => {
+    // Check if user can edit this group (owner or has edit permission)
+    try {
+      const response = await fetch(`/api/task-groups/${groupId}/permissions`);
+      const result = await response.json();
+      
+      if (!response.ok || !result.canEdit) {
+        setError('You do not have permission to add tasks to this group');
+        return;
+      }
+    } catch (err) {
+      setError('Failed to check permissions');
+      return;
+    }
+
     setSelectedGroupId(groupId);
     setTaskFormData({
       title: '',
@@ -154,8 +228,67 @@ export default function TaskGroupsPage() {
   };
 
   const handleShareGroup = (groupId: string) => {
+    // Only owners can share groups
+    const group = taskGroups.find(g => g.id === groupId);
+    if (!group || group.owner_id !== currentUserId) {
+      setError('Only group owners can share groups');
+      return;
+    }
+
     setSelectedGroupId(groupId);
     setShareDialogOpen(true);
+  };
+
+  const handleEditGroup = (groupId: string) => {
+    // Check if user can edit this group
+    const group = taskGroups.find(g => g.id === groupId);
+    if (!group) return;
+
+    // For now, only owners can edit. Later we can check permissions via API
+    if (group.owner_id !== currentUserId) {
+      setError('Only group owners can edit groups');
+      return;
+    }
+
+    setEditingGroupId(groupId);
+    setFormData({
+      title: group.title,
+      description: group.description || '',
+      status: group.status,
+      priority: group.priority,
+      due_date: group.due_date ? new Date(group.due_date).toISOString().slice(0, 16) : '',
+      sort_order: group.sort_order
+    });
+    setDialogOpen(true);
+  };
+
+  const handleDeleteGroup = async (groupId: string) => {
+    // Only owners can delete groups
+    const group = taskGroups.find(g => g.id === groupId);
+    if (!group || group.owner_id !== currentUserId) {
+      setError('Only group owners can delete groups');
+      return;
+    }
+
+    if (!confirm('Are you sure you want to delete this task group? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/task-groups/${groupId}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        const result = await response.json();
+        setError(result.error || 'Failed to delete task group');
+        return;
+      }
+
+      setTaskGroups(prev => prev.filter(g => g.id !== groupId));
+    } catch (err) {
+      setError('Failed to delete task group');
+    }
   };
 
   const handleCreateTask = async () => {
@@ -263,6 +396,7 @@ export default function TaskGroupsPage() {
 
   const handleDialogClose = () => {
     setDialogOpen(false);
+    setEditingGroupId(null);
     setFormData({ 
       title: '', 
       description: '', 
@@ -295,14 +429,20 @@ export default function TaskGroupsPage() {
     }
   };
 
-  useEffect(() => {
-    fetchTaskGroups();
-  }, []);
-
   const columns: MRT_ColumnDef<TaskGroup>[] = [
     {
       accessorKey: 'title',
       header: 'Title',
+      Cell: ({ row }) => (
+        <Box>
+          <Typography variant="body1">{row.original.title}</Typography>
+          {row.original.owner_id !== currentUserId && (
+            <Typography variant="caption" color="text.secondary">
+              Shared by {row.original.profiles?.email}
+            </Typography>
+          )}
+        </Box>
+      ),
     },
     {
       accessorKey: 'description',
@@ -331,25 +471,48 @@ export default function TaskGroupsPage() {
     {
       id: 'actions',
       header: 'Actions',
-      Cell: ({ row }) => (
-        <Box display="flex" gap={1}>
-          <Button
-            variant="outlined"
-            size="small"
-            onClick={() => handleAddTask(row.original.id)}
-          >
-            Add Task
-          </Button>
-          <Button
-            variant="outlined"
-            size="small"
-            startIcon={<Share />}
-            onClick={() => handleShareGroup(row.original.id)}
-          >
-            Share
-          </Button>
-        </Box>
-      ),
+      Cell: ({ row }) => {
+        const isOwner = row.original.owner_id === currentUserId;
+        return (
+          <Box display="flex" gap={1}>
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={() => handleAddTask(row.original.id)}
+            >
+              Add Task
+            </Button>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<Edit />}
+              onClick={() => handleEditGroup(row.original.id)}
+              disabled={!isOwner}
+            >
+              Edit
+            </Button>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<Delete />}
+              onClick={() => handleDeleteGroup(row.original.id)}
+              disabled={!isOwner}
+              color="error"
+            >
+              Delete
+            </Button>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<Share />}
+              onClick={() => handleShareGroup(row.original.id)}
+              disabled={!isOwner}
+            >
+              Share
+            </Button>
+          </Box>
+        );
+      },
     },
   ];
 
@@ -357,12 +520,13 @@ export default function TaskGroupsPage() {
     <Box>
       <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
         <Typography variant="h4" component="h1">
-          Task Groups
+          My Task Groups
         </Typography>
         <Button
           variant="contained"
           startIcon={<Add />}
           onClick={() => {
+            setEditingGroupId(null);
             setFormData({ 
               title: '', 
               description: '', 
@@ -428,7 +592,7 @@ export default function TaskGroupsPage() {
       </Suspense>
 
       <Dialog open={dialogOpen} onClose={handleDialogClose} maxWidth="sm" fullWidth>
-        <DialogTitle>Create New Task Group</DialogTitle>
+        <DialogTitle>{editingGroupId ? 'Edit Task Group' : 'Create New Task Group'}</DialogTitle>
         <DialogContent>
           {error && (
             <Alert severity="error" sx={{ mb: 2 }}>
@@ -510,11 +674,11 @@ export default function TaskGroupsPage() {
             Cancel
           </Button>
           <Button
-            onClick={handleCreateTaskGroup}
+            onClick={editingGroupId ? handleUpdateTaskGroup : handleCreateTaskGroup}
             variant="contained"
             disabled={submitting || !formData.title.trim()}
           >
-            {submitting ? 'Creating...' : 'Create'}
+            {submitting ? (editingGroupId ? 'Updating...' : 'Creating...') : (editingGroupId ? 'Update' : 'Create')}
           </Button>
         </DialogActions>
       </Dialog>
