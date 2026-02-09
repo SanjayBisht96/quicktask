@@ -1,28 +1,30 @@
-import { DeployButton } from "@/components/deploy-button";
-import { EnvVarWarning } from "@/components/env-var-warning";
 import { AuthButton } from "@/components/auth-button";
-import { Hero } from "@/components/hero";
 import { ThemeSwitcher } from "@/components/theme-switcher";
-import { ConnectSupabaseSteps } from "@/components/tutorial/connect-supabase-steps";
-import { SignUpUserSteps } from "@/components/tutorial/sign-up-user-steps";
 import { hasEnvVars } from "@/lib/utils";
 import Link from "next/link";
 import { Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
 
-export default function Home() {
+export default async function Home() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  // If user is authenticated, redirect to dashboard
+  if (user) {
+    redirect('/protected');
+  }
+
   return (
     <main className="min-h-screen flex flex-col items-center">
       <div className="flex-1 w-full flex flex-col gap-20 items-center">
         <nav className="w-full flex justify-center border-b border-b-foreground/10 h-16">
           <div className="w-full max-w-5xl flex justify-between items-center p-3 px-5 text-sm">
             <div className="flex gap-5 items-center font-semibold">
-              <Link href={"/"}>Next.js Supabase Starter</Link>
-              <div className="flex items-center gap-2">
-                <DeployButton />
-              </div>
+              <Link href={"/"}>QuickTasks</Link>
             </div>
             {!hasEnvVars ? (
-              <EnvVarWarning />
+              <div className="text-red-500 text-sm">Setup required</div>
             ) : (
               <Suspense>
                 <AuthButton />
@@ -30,26 +32,46 @@ export default function Home() {
             )}
           </div>
         </nav>
+
         <div className="flex-1 flex flex-col gap-20 max-w-5xl p-5">
-          <Hero />
-          <main className="flex-1 flex flex-col gap-6 px-4">
-            <h2 className="font-medium text-xl mb-4">Next steps</h2>
-            {hasEnvVars ? <SignUpUserSteps /> : <ConnectSupabaseSteps />}
-          </main>
+          <div className="flex flex-col gap-8 items-center text-center">
+            <h1 className="text-4xl font-bold">Welcome to QuickTasks</h1>
+            <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl">
+              A modern, collaborative task management app built with Next.js and Supabase.
+              Organize your tasks, share with your team, and stay productive.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="p-6 border rounded-lg">
+              <h3 className="text-lg font-semibold mb-2">📋 Task Management</h3>
+              <p className="text-gray-600 dark:text-gray-400">
+                Create, edit, and organize tasks in groups with drag-and-drop functionality.
+              </p>
+            </div>
+            <div className="p-6 border rounded-lg">
+              <h3 className="text-lg font-semibold mb-2">🤝 Collaboration</h3>
+              <p className="text-gray-600 dark:text-gray-400">
+                Share task groups with team members and work together in real-time.
+              </p>
+            </div>
+            <div className="p-6 border rounded-lg">
+              <h3 className="text-lg font-semibold mb-2">📱 Offline Support</h3>
+              <p className="text-gray-600 dark:text-gray-400">
+                Full PWA with offline functionality - work anywhere, anytime.
+              </p>
+            </div>
+          </div>
+
+          <div className="text-center">
+            <p className="text-gray-600 dark:text-gray-400 mb-4">
+              Get started by signing in to access your tasks and collaborate with your team.
+            </p>
+          </div>
         </div>
 
         <footer className="w-full flex items-center justify-center border-t mx-auto text-center text-xs gap-8 py-16">
-          <p>
-            Powered by{" "}
-            <a
-              href="https://supabase.com/?utm_source=create-next-app&utm_medium=template&utm_term=nextjs"
-              target="_blank"
-              className="font-bold hover:underline"
-              rel="noreferrer"
-            >
-              Supabase
-            </a>
-          </p>
+          <p>Built with Next.js and Supabase</p>
           <ThemeSwitcher />
         </footer>
       </div>

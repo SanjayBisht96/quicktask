@@ -87,7 +87,7 @@ export default function SharedGroupsPage() {
 
   const fetchSharedGroups = async () => {
     try {
-      const response = await fetch('/api/task-groups?filter=shared');
+      const response = await fetch('/api/shared-groups');
       const result = await response.json();
 
       if (!response.ok) {
@@ -202,7 +202,7 @@ export default function SharedGroupsPage() {
     }
 
     try {
-      const response = await fetch('/api/share-group', {
+      const response = await fetch('/api/shared-groups', {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
@@ -500,6 +500,7 @@ export default function SharedGroupsPage() {
     {
       accessorKey: 'title',
       header: 'Title',
+      size: 200,
       Cell: ({ row }) => (
         <Box>
           <Typography variant="body1">{row.original.title}</Typography>
@@ -512,30 +513,37 @@ export default function SharedGroupsPage() {
     {
       accessorKey: 'description',
       header: 'Description',
+      size: 150,
     },
     {
       accessorKey: 'status',
       header: 'Status',
+      size: 100,
     },
     {
       accessorKey: 'priority',
       header: 'Priority',
+      size: 100,
     },
     {
       accessorKey: 'due_date',
       header: 'Due Date',
+      size: 120,
     },
     {
       accessorKey: 'sort_order',
       header: 'Sort Order',
+      size: 100,
     },
     {
       accessorKey: 'created_at',
       header: 'Created At',
+      size: 150,
     },
     {
       accessorKey: 'role',
       header: 'Your Role',
+      size: 100,
       Cell: ({ cell }) => (
         <Typography variant="body2" sx={{
           textTransform: 'capitalize',
@@ -548,6 +556,7 @@ export default function SharedGroupsPage() {
     {
       id: 'members',
       header: 'Members',
+      size: 200,
       Cell: ({ row }) => (
         <Box>
           {row.original.members && row.original.members.length > 0 ? (
@@ -643,6 +652,36 @@ export default function SharedGroupsPage() {
           data={sharedGroups}
           state={{ isLoading: loading }}
           enableExpanding
+          enableColumnResizing
+          enableColumnOrdering
+          enableColumnDragging={false}
+          enableColumnActions={false}
+          enableColumnFilters={false}
+          enablePagination={false}
+          enableSorting={false}
+          enableBottomToolbar={false}
+          enableTopToolbar={false}
+          muiTableProps={{
+            sx: {
+              '& .MuiTable-root': {
+                minWidth: '800px',
+              },
+            },
+          }}
+          muiTableContainerProps={{
+            sx: {
+              maxHeight: '70vh',
+              overflow: 'auto',
+            },
+          }}
+          initialState={{
+            columnVisibility: {
+              description: false,
+              sort_order: false,
+              created_at: false,
+              role: false,
+            },
+          }}
           renderDetailPanel={({ row }) => {
             // Load tasks when the detail panel is first rendered
             if (!tasks[row.original.id]) {

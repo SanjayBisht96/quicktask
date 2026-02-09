@@ -12,95 +12,38 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { searchParams } = new URL(request.url);
-    const filter = searchParams.get('filter'); // 'owned', 'shared', or null for all
-
-    let selectFields = `
-      id, title, description, status, priority, due_date, sort_order, created_at,
-      owner_id,
-      profiles!task_groups_owner_id_fkey(email)
-    `;
-
-    // Include members data only for shared groups or all groups
-    if (filter === 'shared' || !filter) {
-      selectFields += `,
-        group_members!left(
-          role, 
-          status,
-          profiles!group_members_user_id_fkey(email, user_name)
-        )
-      `;
-    }
-
-    let query = supabase
+    // Get all task groups owned by the current user
+    const { data: allOwnedGroups, error: ownedError } = await supabase
       .from('task_groups')
-      .select(selectFields);
+      .select(`
+        id, title, description, status, priority, due_date, sort_order, created_at,
+        owner_id,
+        profiles!task_groups_owner_id_fkey(email)
+      `)
+      .eq('owner_id', user.id)
+      .order('created_at', { ascending: false });
 
-    if (filter === 'owned') {
-      query = query.eq('owner_id', user.id);
-    } else if (filter === 'shared') {
-      query = query
-        .eq('group_members.user_id', user.id)
-        .eq('group_members.status', 'accepted');
-    } else {
-      // All groups (owned + shared)
-      query = query.or(`owner_id.eq.${user.id},and(group_members.user_id.eq.${user.id},group_members.status.eq.accepted)`);
-    }
-
-    const { data, error } = await query.order('created_at', { ascending: false });
-
-    if (error) {
-      console.error('Error fetching task groups:', error);
+    if (ownedError) {
+      console.error('Error fetching owned groups:', ownedError);
       return NextResponse.json({ error: 'Failed to fetch task groups' }, { status: 500 });
     }
 
-    // Transform data to include role for shared groups and filter accepted members
-    const transformedData = data?.map((group: any) => {
-      if (!group || typeof group !== 'object') return null;
+    // Get group IDs that have members (are shared)
+    const { data: groupsWithMembers, error: membersError } = await supabase
+      .from('group_members')
+      .select('group_id')
+      .in('group_id', allOwnedGroups?.map(g => g.id) || []);
 
-      let result: any = {
-        ...group,
-        role: null as string | null
-      };
+    if (membersError) {
+      console.error('Error fetching group members:', membersError);
+      return NextResponse.json({ error: 'Failed to fetch group members' }, { status: 500 });
+    }
 
-      // Only process members if they exist (for shared/all groups)
-      if (group.group_members) {
-        const acceptedMembers = group.group_members?.filter((member: any) => member.status === 'accepted') || [];
-        const currentUserMembership = acceptedMembers.find((member: any) => member.user_id === user.id);
-        
-        // Always include the owner as a member with edit permissions
-        const ownerProfile = Array.isArray(group.profiles) ? group.profiles[0] : group.profiles;
-        const ownerAsMember = {
-          email: ownerProfile?.email,
-          user_name: ownerProfile?.user_name,
-          role: 'edit' as const
-        };
-        
-        // Check if owner is already in the members list
-        const ownerInMembers = acceptedMembers.some((member: any) => member.user_id === group.owner_id);
-        const allMembers = ownerInMembers 
-          ? acceptedMembers.map((member: any) => ({
-              email: member.profiles?.email,
-              user_name: member.profiles?.user_name,
-              role: member.role
-            }))
-          : [ownerAsMember, ...acceptedMembers.map((member: any) => ({
-              email: member.profiles?.email,
-              user_name: member.profiles?.user_name,
-              role: member.role
-            }))];
-        
-        result.role = currentUserMembership?.role || (group.owner_id === user.id ? 'edit' : null);
-        result.members = allMembers;
-      } else {
-        // For owned groups without member data, set role to 'edit' for owners
-        result.role = group.owner_id === user.id ? 'edit' : null;
-      }
+    // Filter out groups that have members (are shared)
+    const groupIdsWithMembers = new Set(groupsWithMembers?.map(g => g.group_id) || []);
+    const ownedGroupsWithoutMembers = allOwnedGroups?.filter(group => !groupIdsWithMembers.has(group.id)) || [];
 
-      return result;
-    }) || [];
-
-    return NextResponse.json({ data: transformedData });
+    return NextResponse.json({ data: ownedGroupsWithoutMembers });
   } catch (error) {
     console.error('Server error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

@@ -102,6 +102,10 @@ export default function TaskGroupsPage() {
     }
   };
 
+  useEffect(() => {
+    fetchTaskGroups();  
+  }, []);
+
   const handleCreateTaskGroup = async () => {
     if (!formData.title.trim()) {
       setError('Title is required');
@@ -433,6 +437,7 @@ export default function TaskGroupsPage() {
     {
       accessorKey: 'title',
       header: 'Title',
+      size: 200,
       Cell: ({ row }) => (
         <Box>
           <Typography variant="body1">{row.original.title}</Typography>
@@ -447,34 +452,41 @@ export default function TaskGroupsPage() {
     {
       accessorKey: 'description',
       header: 'Description',
+      size: 150,
     },
     {
       accessorKey: 'status',
       header: 'Status',
+      size: 100,
     },
     {
       accessorKey: 'priority',
       header: 'Priority',
+      size: 100,
     },
     {
       accessorKey: 'due_date',
       header: 'Due Date',
+      size: 120,
     },
     {
       accessorKey: 'sort_order',
       header: 'Sort Order',
+      size: 100,
     },
     {
       accessorKey: 'created_at',
       header: 'Created At',
+      size: 150,
     },
     {
       id: 'actions',
       header: 'Actions',
+      size: 200,
       Cell: ({ row }) => {
         const isOwner = row.original.owner_id === currentUserId;
         return (
-          <Box display="flex" gap={1}>
+          <Box display="flex" gap={1} flexWrap="wrap">
             <Button
               variant="outlined"
               size="small"
@@ -547,6 +559,35 @@ export default function TaskGroupsPage() {
           data={taskGroups}
           state={{ isLoading: loading }}
           enableExpanding
+          enableColumnResizing
+          enableColumnOrdering
+          enableColumnDragging={false}
+          enableColumnActions={false}
+          enableColumnFilters={false}
+          enablePagination={false}
+          enableSorting={false}
+          enableBottomToolbar={false}
+          enableTopToolbar={false}
+          muiTableProps={{
+            sx: {
+              '& .MuiTable-root': {
+                minWidth: '800px',
+              },
+            },
+          }}
+          muiTableContainerProps={{
+            sx: {
+              maxHeight: '70vh',
+              overflow: 'auto',
+            },
+          }}
+          initialState={{
+            columnVisibility: {
+              description: false,
+              sort_order: false,
+              created_at: false,
+            },
+          }}
           renderDetailPanel={({ row }) => {
             // Load tasks when the detail panel is first rendered
             if (!tasks[row.original.id]) {

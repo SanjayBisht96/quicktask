@@ -6,6 +6,58 @@ import { use } from 'react';
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
+export async function GET(request: NextRequest) {
+  try {
+    const supabase = await createClient();
+
+    // Get current user
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Get all task groups where the current user is a member
+    const { data, error } = await supabase
+      .from('group_members')
+      .select(`
+        role,
+        status,
+        task_groups (
+          id,
+          title,
+          description,
+          status,
+          priority,
+          due_date,
+          sort_order,
+          created_at,
+          owner_id,
+          profiles!task_groups_owner_id_fkey(email)
+        )
+      `)
+      .eq('user_id', user.id)
+      .eq('status', 'accepted');
+
+    if (error) {
+      console.error('Error fetching shared groups:', error);
+      return NextResponse.json({ error: 'Failed to fetch shared groups' }, { status: 500 });
+    }
+
+    // Transform the data to flatten the structure
+    const transformedData = data?.map((member: any) => ({
+      ...member.task_groups,
+      role: member.role,
+      member_status: member.status
+    })) || [];
+
+    return NextResponse.json({ data: transformedData });
+  } catch (error) {
+    console.error('Server error:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
+
 export async function POST(request: NextRequest) {
   try {
     const { groupId, email, role } = await request.json();
