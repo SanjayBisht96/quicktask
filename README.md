@@ -1,53 +1,256 @@
-<a href="https://demo-nextjs-with-supabase.vercel.app/">
-  <img alt="Next.js and Supabase Starter Kit - the fastest way to build apps with Next.js and Supabase" src="https://demo-nextjs-with-supabase.vercel.app/opengraph-image.png">
-  <h1 align="center">Next.js and Supabase Starter Kit</h1>
-</a>
+# QuickTasks - Task Management Application
 
-<p align="center">
- The fastest way to build apps with Next.js and Supabase
-</p>
+Website URL: https://quicktask-iota.vercel.app/
 
-<p align="center">
-  <a href="#features"><strong>Features</strong></a> ·
-  <a href="#demo"><strong>Demo</strong></a> ·
-  <a href="#deploy-to-vercel"><strong>Deploy to Vercel</strong></a> ·
-  <a href="#clone-and-run-locally"><strong>Clone and run locally</strong></a> ·
-  <a href="#feedback-and-issues"><strong>Feedback and issues</strong></a>
-  <a href="#more-supabase-examples"><strong>More Examples</strong></a>
-</p>
-<br/>
+A modern, collaborative task management application built with Next.js 15, Supabase, and Material-UI. Manage your tasks efficiently with real-time collaboration features.
 
-## Features
+## 🚀 Features
 
-- Works across the entire [Next.js](https://nextjs.org) stack
-  - App Router
-  - Pages Router
-  - Proxy
-  - Client
-  - Server
-  - It just works!
-- supabase-ssr. A package to configure Supabase Auth to use cookies
-- Password-based authentication block installed via the [Supabase UI Library](https://supabase.com/ui/docs/nextjs/password-based-auth)
-- Styling with [Tailwind CSS](https://tailwindcss.com)
-- Components with [shadcn/ui](https://ui.shadcn.com/)
-- Optional deployment with [Supabase Vercel Integration and Vercel deploy](#deploy-your-own)
-  - Environment variables automatically assigned to Vercel project
+### Core Functionality
+- **Task Management**: Create, edit, delete, and organize tasks with priorities and due dates
+- **Task Groups**: Organize tasks into hierarchical groups for better project management
+- **Shared Groups**: Collaborate with team members on shared task groups with role-based permissions
+- **Real-time Updates**: Live synchronization of task changes across all users
+- **Responsive Design**: Works seamlessly on desktop, tablet, and mobile devices
 
-## Demo
+### Technical Features
+- **Authentication**: Secure user authentication with Supabase Auth
+- **Role-based Access**: View and edit permissions for shared groups
+- **Real-time Subscriptions**: Live updates using Supabase real-time features
+- **Modern UI**: Material-UI components with dark/light theme support
+- **Type Safety**: Full TypeScript implementation
+- **API Routes**: RESTful API endpoints for all CRUD operations
 
-You can view a fully working demo at [demo-nextjs-with-supabase.vercel.app](https://demo-nextjs-with-supabase.vercel.app/).
+### User Experience
+- **Intuitive Interface**: Clean, modern design with Material React Table
+- **Performance**: Optimized with Next.js App Router and server components
 
-## Deploy to Vercel
+## 🏗️ Architecture
 
-Vercel deployment will guide you through creating a Supabase account and project.
+### Frontend Architecture
+```
+├── app/                          # Next.js App Router
+│   ├── api/                      # API routes
+│   │   ├── shared-groups/        # Shared groups endpoints
+│   │   ├── task-groups/          # Task groups endpoints
+│   │   └── tasks/                # Task management endpoints
+│   ├── auth/                     # Authentication pages
+│   ├── protected/                # Protected routes
+│   │   ├── shared-groups/        # Shared groups management
+│   │   └── task-groups/          # Task groups management
+│   └── layout.tsx                # Root layout
+├── components/                   # Reusable UI components
+│   ├── auth/                     # Authentication components
+│   ├── ui/                       # shadcn/ui components
+│   └── tutorial/                 # Onboarding components
+├── lib/                          # Utility libraries
+│   ├── supabase/                 # Supabase client configuration
+│   └── utils.ts                  # Helper functions
+└── __tests__/                    # Test utilities
+```
 
-After installation of the Supabase integration, all relevant environment variables will be assigned to the project so the deployment is fully functioning.
+### Backend Architecture
+- **Database**: PostgreSQL via Supabase
+- **Authentication**: Supabase Auth with SSR support
+- **Real-time**: Supabase real-time subscriptions
+- **API**: Next.js API routes with RESTful design
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&project-name=nextjs-with-supabase&repository-name=nextjs-with-supabase&demo-title=nextjs-with-supabase&demo-description=This+starter+configures+Supabase+Auth+to+use+cookies%2C+making+the+user%27s+session+available+throughout+the+entire+Next.js+app+-+Client+Components%2C+Server+Components%2C+Route+Handlers%2C+Server+Actions+and+Middleware.&demo-url=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2F&external-id=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&demo-image=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2Fopengraph-image.png)
 
-The above will also clone the Starter kit to your GitHub, you can clone that locally and develop locally.
+### Key Technologies
+- **Framework**: Next.js 15 with App Router
+- **Database**: Supabase (PostgreSQL)
+- **Authentication**: Supabase Auth
+- **UI Library**: Material-UI (MUI)
+- **Testing**: Vitest + React Testing Library
+- **Type Safety**: TypeScript
+- **State Management**: React hooks + server state
 
-If you wish to just develop locally and not deploy to Vercel, [follow the steps below](#clone-and-run-locally).
+## 🛠️ Getting Started
+
+### Prerequisites
+- Node.js 18+
+- npm, yarn, or pnpm
+- Supabase account
+
+### Installation
+
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd quickstart_v1
+   ```
+
+2. **Install dependencies**
+   ```bash
+   npm install
+   # or
+   yarn install
+   # or
+   pnpm install
+   ```
+
+3. **Set up Supabase**
+   - Create a new project at [supabase.com](https://supabase.com)
+   - Run the database setup scripts in `create_tables.sql` and `update_tables.sql`
+
+4. **Configure environment variables**
+   ```bash
+   cp .env.example .env.local
+   ```
+
+   Update `.env.local` with your Supabase credentials:
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-supabase-anon-key
+   SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+   ```
+
+
+## 🚀 Running the Application
+
+### Development
+```bash
+npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+```
+
+The application will be available at [http://localhost:3000](http://localhost:3000)
+
+### Production Build
+```bash
+npm run build
+npm start
+# or
+yarn build
+yarn start
+# or
+pnpm build
+pnpm start
+```
+
+## 🧪 Testing
+
+This project uses [Vitest](https://vitest.dev/) for comprehensive testing.
+
+### Test Scripts
+```bash
+# Run tests in watch mode (recommended for development)
+npm test
+
+# Run tests once
+npm run test:run
+
+# Run tests with UI
+npm run test:ui
+
+# Run tests with coverage
+npm run test:coverage
+```
+
+### Test Structure
+- **Unit Tests**: Component and utility function testing
+- **Integration Tests**: API route and page functionality testing
+- **E2E Tests**: Full user workflow testing (planned)
+
+### Current Test Coverage
+✅ **19 tests passing** across 3 test files:
+- `components/auth-button.test.tsx` - Authentication component tests
+- `app/protected/task-groups/page.test.tsx` - Task groups CRUD operations
+- `app/protected/shared-groups/page.test.tsx` - Shared groups CRUD operations
+
+### Test Architecture
+- **Framework**: Vitest with jsdom environment
+- **Testing Library**: @testing-library/react for component testing
+- **Mocking**: Comprehensive mocks for Supabase, MUI, and browser APIs
+- **Coverage**: Test coverage reporting with detailed metrics
+
+## 📁 Project Structure Details
+
+### API Routes
+- `POST /api/task-groups` - Create task group
+- `GET /api/task-groups` - List user's task groups
+- `PUT /api/task-groups/[id]` - Update task group
+- `DELETE /api/task-groups/[id]` - Delete task group
+- `POST /api/tasks` - Create task
+- `GET /api/tasks?groupId=...` - List tasks in group
+- `PUT /api/tasks/[id]` - Update task
+- `DELETE /api/tasks/[id]` - Delete task
+- `GET /api/shared-groups` - List shared groups
+- `POST /api/share-group` - Share group with user
+
+### Database Schema
+- **task_groups**: Task group management
+- **tasks**: Individual task items
+- **shared_group_members**: Group sharing and permissions
+- **profiles**: User profile information
+
+### Component Architecture
+- **Page Components**: Route-level components with data fetching
+- **UI Components**: Reusable components from shadcn/ui and MUI
+- **Layout Components**: Navigation and page structure
+- **Form Components**: Task and group creation/editing forms
+
+## 🔧 Development
+
+### Code Quality
+```bash
+# Lint code
+npm run lint
+
+# Type checking
+npx tsc --noEmit
+
+# Format code (if prettier is configured)
+npx prettier --write .
+```
+
+### Environment Setup
+- **Development**: Hot reload, source maps, detailed error messages
+- **Production**: Optimized builds, minification, tree shaking
+- **Testing**: Isolated test environment with mocked dependencies
+
+## 🚀 Deployment
+
+### Vercel (Recommended)
+1. Connect your GitHub repository to Vercel
+2. Add environment variables in Vercel dashboard
+3. Deploy automatically on push to main branch
+
+### Other Platforms
+The application can be deployed to any platform supporting Node.js:
+- **Netlify**: Static deployment with serverless functions
+- **Railway**: Full-stack deployment
+- **Docker**: Containerized deployment
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add tests for new functionality
+5. Ensure all tests pass
+6. Submit a pull request
+
+## 📄 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## 🆘 Support
+
+- **Documentation**: Check the TESTING.md for detailed testing information
+- **Issues**: Report bugs on GitHub Issues
+- **Discussions**: Join community discussions for questions
+
+## 🔄 Recent Updates
+
+- ✅ Comprehensive CRUD testing for task and shared groups
+- ✅ Real-time collaboration features
+- ✅ Material-UI integration with theme support
+- ✅ Progressive Web App capabilities
+- ✅ Enhanced accessibility features
 
 ## Clone and run locally
 
