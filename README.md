@@ -11,6 +11,7 @@ A modern, collaborative task management application built with Next.js 15, Supab
 - **Task Groups**: Organize tasks into hierarchical groups for better project management
 - **Shared Groups**: Collaborate with team members on shared task groups with role-based permissions
 - **Real-time Updates**: Live synchronization of task changes across all users
+- **Notification**: used `Resend` to email group invite links (currently can send invite emails to self only since dont own a domain)
 - **Responsive Design**: Works seamlessly on desktop, tablet, and mobile devices
 
 ### Technical Features
@@ -224,6 +225,25 @@ The application can be deployed to any platform supporting Node.js:
 - **Netlify**: Static deployment with serverless functions
 - **Railway**: Full-stack deployment
 - **Docker**: Containerized deployment
+
+### Screenshots
+
+**Group invite**
+
+![alt text](assets/group_invite.png)
+
+**Homepage**
+![alt text](assets/homepage.png)
+
+**Shared Groups**
+![alt text](assets/shared_group1.png)
+![alt text](assets/shared_group1.png)
+
+**Task Groups**
+![alt text](assets/task_group.png)
+
+**Theme Options**
+![alt text](assets/theme.png)
 
 ## 🤝 Contributing
 

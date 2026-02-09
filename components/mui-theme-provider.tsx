@@ -2,10 +2,15 @@
 
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { useTheme } from 'next-themes';
+import { useEffect } from 'react';
 
 export function MUIThemeProvider({ children }: { children: React.ReactNode }) {
   const { theme, setTheme } = useTheme();
-  setTheme(localStorage.getItem('theme') || 'system');  
+
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('theme') || 'system';
+    setTheme(savedTheme);
+  }, [setTheme]);
 
   const muiTheme = createTheme({
     palette: {

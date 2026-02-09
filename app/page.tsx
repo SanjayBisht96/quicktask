@@ -3,17 +3,9 @@ import { ThemeSwitcher } from "@/components/theme-switcher";
 import { hasEnvVars } from "@/lib/utils";
 import Link from "next/link";
 import { Suspense } from "react";
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
 
 export default async function Home() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  // If user is authenticated, redirect to dashboard
-  if (user) {
-    redirect('/protected');
-  }
+  // Authentication check and redirect is now handled by middleware in proxy.ts
 
   return (
     <main className="min-h-screen flex flex-col items-center">

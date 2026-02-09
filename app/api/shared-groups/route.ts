@@ -160,8 +160,8 @@ export async function POST(request: NextRequest) {
       const acceptUrl = `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/accept-invitation?token=${invite.id}`;
 
       const { error: emailError } = await resend.emails.send({
-        from: 'onboarding@resend.dev',
-        to: ['bishtsanjay343@gmail.com'],
+        from: process.env.ONBOARDING_EMAIL!,
+        to: [process.env.ADMIN_EMAIL!],
         subject: `You're invited to join "${group.title}" task group`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
